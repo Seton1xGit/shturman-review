@@ -1,0 +1,15 @@
+.card{max-width:980px;background:#fff;border:1px solid #dfe7e3;border-radius:16px;padding:28px;color:#213b33}
+.card h2{margin:0 0 16px;font-size:23px}
+.card p{line-height:1.6}
+.consent{display:flex;align-items:flex-start;gap:12px;max-width:760px;line-height:1.5;margin:24px 0}
+.consent input{width:20px;height:20px;flex-shrink:0;margin-top:2px;accent-color:#196e56}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+.actions button{border:1px solid #cfdcd5;border-radius:8px;padding:12px 18px;font:inherit;background:#f7faf8;color:#213b33;cursor:pointer}
+.actions button:first-child{background:#196e56;color:white;border-color:#196e56}
+.actions button:disabled{opacity:.55;cursor:default}
+.preview{max-width:360px;margin:20px auto;border:1px solid #dfe7e3;border-radius:12px;overflow:hidden;background:#f4f7f5}
+.preview img{display:block;width:100%;height:auto;pointer-events:none;user-select:none}
+.notice{border-left:3px solid #af8252;padding:8px 14px;background:#fbf8f2}
+.success{color:#196e56;font-weight:600}
+.note{font-size:13px;color:#63766d;margin-top:22px}
+@media(max-width:600px){.card{padding:18px;border-radius:12px}.card h2{font-size:20px}.actions{flex-direction:column}.actions button{width:100%}.preview{margin-left:auto;margin-right:auto}.consent{font-size:14px}}

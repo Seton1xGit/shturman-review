@@ -22,6 +22,7 @@ services:
       BROWSER_RPC_KEY: ${BROWSER_RPC_KEY:-}
       DIRECT_CONNECTION_MODE: ${DIRECT_CONNECTION_MODE:-api}
       BROWSER_DESKTOP_ENABLED: ${BROWSER_DESKTOP_ENABLED:-false}
+      AB_BROWSER_ENABLED: ${AB_BROWSER_ENABLED:-false}
       AD_SPENDING_ENABLED: "${AD_SPENDING_ENABLED:-false}"
     networks: [default, browser-control]
     ports:

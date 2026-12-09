@@ -20,7 +20,7 @@ USER 10001:10001
 CMD ["node", "run-desktop.mjs"]
 
 FROM browser-base AS runtime
-COPY browser-worker/mcp-channel.mjs browser-worker/egress-proxy.mjs browser-worker/login-context.mjs browser-worker/login-controller.mjs browser-worker/oauth-flow.mjs browser-worker/server.mjs browser-worker/session-supervisor.mjs browser-worker/session-child.mjs browser-worker/run-server.mjs ./
+COPY browser-worker/mcp-channel.mjs browser-worker/egress-proxy.mjs browser-worker/login-context.mjs browser-worker/login-controller.mjs browser-worker/login-qr.mjs browser-worker/oauth-flow.mjs browser-worker/server.mjs browser-worker/session-supervisor.mjs browser-worker/session-child.mjs browser-worker/run-server.mjs ./
 COPY browser-worker/desktop-capability.mjs browser-worker/desktop-client.mjs browser-worker/desktop-relay.mjs ./
 COPY src/server/integrations/browser-rpc-protocol.ts /app/src/server/integrations/browser-rpc-protocol.ts
 CMD ["node", "run-server.mjs"]

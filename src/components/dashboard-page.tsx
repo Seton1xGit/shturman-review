@@ -87,6 +87,7 @@ export async function DashboardPage({ section }: { section: WorkspaceSection }) 
     {section === "campaign-management" && (
     <section className="workspace-section" id="campaign-management" aria-labelledby="management-title">
       <div className="workspace-section-heading"><div><p className="workspace-kicker">Настройки и решения</p><h1 id="management-title">Управление рекламой</h1></div><p>Состояние кампаний, проверки и причины изменений.</p></div>
+      {process.env.AB_BROWSER_ENABLED === "true" && <div className="workspace-panel"><h2>Сравнение вариантов рекламы</h2><p>Для штатного эксперимента нужен отдельный вход браузера сервиса.</p><Link href="/dashboard/experiments">Подключить Яндекс для сравнения →</Link></div>}
       {overview.businesses.length ? overview.businesses.map(business => <div className="workspace-panels" key={business.id}>
         <p className="workspace-business-context">{business.name}</p><CampaignSafetyStatus rows={safetyStates.get(business.id)!}/>
         <div className="workspace-panel"><CampaignControlPanel key={`control:${business.id}`} businessId={business.id}/></div>

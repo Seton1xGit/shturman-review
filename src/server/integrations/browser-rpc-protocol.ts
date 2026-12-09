@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID }
 
 export type BrowserRpcBinding = { owner: string; attemptId: string; connectionId: string; connectionVersion: string; clientId: string; login: string; expiresAt: number };
 export type BrowserRpcStorageState = { cookies: unknown[]; origins: unknown[] };
-export type BrowserRpcCommand = { action: "start" | "status" | "frame" | "finish" | "disconnect" } | { action: "activate"; flowId: string } | { action: "restore"; flowId: string; storageState: BrowserRpcStorageState } | { action: "input"; frameId: string; input: { kind: "click"; x: number; y: number } | { kind: "type"; text: string } | { kind: "insert"; text: string; target: string } | { kind: "key"; key: string } };
+export type BrowserRpcCommand = { action: "start" | "status" | "frame" | "finish" | "disconnect" | "qr" | "qr_frame" } | { action: "activate"; flowId: string } | { action: "restore"; flowId: string; storageState: BrowserRpcStorageState } | { action: "input"; frameId: string; input: { kind: "click"; x: number; y: number } | { kind: "type"; text: string } | { kind: "insert"; text: string; target: string } | { kind: "key"; key: string } };
 export type BrowserRpcWire = { v: 1; kind: "request" | "response" | "epoch"; epoch: string; id: string; issuedAt: number; expiresAt: number; iv: string; tag: string; body: string };
 export type BrowserRpcRequest = { wire: BrowserRpcWire; binding: BrowserRpcBinding; command: BrowserRpcCommand };
 export type BrowserRpcOutcome = { ok: true; value: Record<string, unknown> } | { ok: false; error: "expired" | "busy" | "unavailable" | "identity_mismatch" | "invalid_input" | "unknown_outcome" };
@@ -38,8 +38,8 @@ function binding(value: unknown): BrowserRpcBinding {
 }
 function command(value: unknown): BrowserRpcCommand {
   const c = object(value);
-  if (["start", "status", "frame", "finish", "disconnect"].includes(String(c.action))) {
-    object(c, ["action"]); return { action: c.action as "start" | "status" | "frame" | "finish" | "disconnect" };
+  if (["start", "status", "frame", "finish", "disconnect", "qr", "qr_frame"].includes(String(c.action))) {
+    object(c, ["action"]); return { action: c.action as "start" | "status" | "frame" | "finish" | "disconnect" | "qr" | "qr_frame" };
   }
   if (c.action === "activate") { object(c, ["action", "flowId"]); return { action: "activate", flowId: uuid(c.flowId) }; }
   if (c.action === "restore") {

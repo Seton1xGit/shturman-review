@@ -2,6 +2,7 @@ import { createPrivateKey } from 'node:crypto';
 import { createLoginController, LoginInputError } from './login-controller.mjs';
 import { createLoginContext } from './login-context.mjs';
 import { BrowserOAuthFlow } from './oauth-flow.mjs';
+import { selectLoginQr, readLoginQrFrame } from './login-qr.mjs';
 
 const desktopKey = process.env.DESKTOP_SIGNING_KEY ? createPrivateKey({key:Buffer.from(process.env.DESKTOP_SIGNING_KEY,'base64'),format:'der',type:'pkcs8'}) : undefined;
 delete process.env.DESKTOP_SIGNING_KEY;
@@ -38,6 +39,16 @@ process.on('message', async message => {
       outcome = { ok: true, value: await view() };
     } else if (action === 'frame' && session) {
       await flow?.beforeFrame(); outcome = { ok: true, value: await controller.frame() };
+    } else if (action === 'qr' && session) {
+      await flow?.beforeFrame();
+      const current = flow ? await flow.status() : undefined;
+      const qr = current?.identityVerificationAvailable || current?.identityVerified ? { kind: 'displayed' } : await selectLoginQr(session);
+      outcome = ['unavailable', 'restart_required'].includes(qr.kind)
+        ? { ok: false, error: 'invalid_input' } : { ok: true, value: await view() };
+    } else if (action === 'qr_frame' && session) {
+      await flow?.beforeFrame();
+      try { outcome = { ok: true, value: await readLoginQrFrame(session, message.binding.expiresAt) }; }
+      catch { outcome = { ok: false, error: 'invalid_input' }; }
     } else if (action === 'input' && session) {
       await flow?.beforeFrame(); await controller.input(message.command.frameId, message.command.input);
       outcome = { ok: true, value: await view() };

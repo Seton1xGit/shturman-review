@@ -16,7 +16,7 @@ const input = z.discriminatedUnion("kind", [
 ]);
 export const directBrowserControlRequest = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start"), attemptId, consentVersion: z.literal("direct-browser-v1") }).strict(),
-  ...(["status", "frame", "finish", "disconnect", "resume"] as const).map(action => z.object({ action: z.literal(action), attemptId }).strict()),
+  ...(["status", "frame", "finish", "disconnect", "resume", "qr", "qr_frame"] as const).map(action => z.object({ action: z.literal(action), attemptId }).strict()),
   z.object({ action: z.literal("input"), attemptId, frameId: z.uuid(), input }).strict(),
 ]);
 const pending = z.object({ state: z.literal("pending"), manualInputAvailable: z.boolean(), identityVerificationAvailable: z.boolean().optional(), identityVerified: z.literal(false).optional() }).strict();
@@ -119,10 +119,12 @@ export class DirectBrowserControl {
         case "start": command = { action: "start" }; break;
         case "status": command = { action: "status" }; break;
         case "frame": command = { action: "frame" }; break;
+        case "qr": command = { action: "qr" }; break;
+        case "qr_frame": command = { action: "qr_frame" }; break;
         default: throw new DomainError("Неизвестное действие браузера.", 400);
       }
       const result = await this.rpc!.call(binding, command);
-      if (request.action === "frame") {
+      if (request.action === "frame" || request.action === "qr_frame") {
         const parsed = frame.safeParse(result);
         if (!parsed.success) throw new DomainError("Снимок браузера не подтверждён. Получите новый снимок.", 502);
         const f = parsed.data, png = Buffer.from(f.data, "base64");

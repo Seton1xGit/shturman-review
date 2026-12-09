@@ -1,0 +1,5 @@
+# BEGIN SHTURMAN PUBLIC INGRESS
+your-domain.example {
+    reverse_proxy 127.0.0.1:3100
+}
+# END SHTURMAN PUBLIC INGRESS

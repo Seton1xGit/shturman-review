@@ -1,0 +1,9 @@
+**
+!package.json
+!package-lock.json
+!browser-worker/
+!browser-worker/*.mjs
+!browser-worker/*.md
+!browser-worker/package.json
+!browser-worker/package-lock.json
+!browser-worker/seccomp_profile.json

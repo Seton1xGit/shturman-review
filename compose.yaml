@@ -1,0 +1,144 @@
+name: ${COMPOSE_PROJECT_NAME:-reklamny-shturman}
+services:
+  app:
+    image: ${SHTURMAN_APP_IMAGE:-reklamny-shturman-app:0.1.0}
+    build: ./source
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 128
+    environment: &app-environment
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      APP_URL: ${APP_URL:?Set APP_URL}
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?Set TOKEN_ENCRYPTION_KEY}
+      YANDEX_LOGIN_CLIENT_ID: ${YANDEX_LOGIN_CLIENT_ID:-}
+      YANDEX_LOGIN_CLIENT_SECRET: ${YANDEX_LOGIN_CLIENT_SECRET:-}
+      YANDEX_DIRECT_CLIENT_ID: ${YANDEX_DIRECT_CLIENT_ID:-}
+      YANDEX_DIRECT_CLIENT_SECRET: ${YANDEX_DIRECT_CLIENT_SECRET:-}
+      YANDEX_DIRECT_VERIFIED_TERMS: ${YANDEX_DIRECT_VERIFIED_TERMS:-}
+      YANDEX_METRIKA_CLIENT_ID: ${YANDEX_METRIKA_CLIENT_ID:-}
+      YANDEX_METRIKA_CLIENT_SECRET: ${YANDEX_METRIKA_CLIENT_SECRET:-}
+      BROWSER_RPC_URL: ${BROWSER_RPC_URL:-}
+      BROWSER_RPC_KEY: ${BROWSER_RPC_KEY:-}
+      DIRECT_CONNECTION_MODE: ${DIRECT_CONNECTION_MODE:-api}
+      BROWSER_DESKTOP_ENABLED: ${BROWSER_DESKTOP_ENABLED:-false}
+      AD_SPENDING_ENABLED: "${AD_SPENDING_ENABLED:-false}"
+    networks: [default, browser-control]
+    ports:
+      - "127.0.0.1:${SHTURMAN_APP_PORT:-3100}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+    restart: unless-stopped
+  worker:
+    image: ${SHTURMAN_APP_IMAGE:-reklamny-shturman-app:0.1.0}
+    command: ["node", "--import", "tsx", "src/worker.ts"]
+    mem_limit: 128m
+    cpus: 0.15
+    pids_limit: 64
+    environment: *app-environment
+    networks: [default, browser-control]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const fs=require('fs');try{process.exit(Date.now()-fs.statSync('/tmp/shturman-worker-heartbeat').mtimeMs<60000?0:1)}catch{process.exit(1)}"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+  browser:
+    profiles: [browser]
+    image: ${SHTURMAN_BROWSER_IMAGE:-shturman-browser-service:0.1.0}
+    build:
+      context: ./source
+      dockerfile: browser-worker/Dockerfile
+    init: true
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=192m
+    shm_size: 128m
+    mem_limit: 512m
+    cpus: 0.35
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp:./source/browser-worker/seccomp_profile.json
+    environment:
+      NODE_ENV: production
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      BROWSER_RPC_KEY: ${BROWSER_RPC_KEY:-}
+      YANDEX_DIRECT_CLIENT_ID: ${YANDEX_DIRECT_CLIENT_ID:-}
+      BROWSER_DESKTOP_URL: ${BROWSER_DESKTOP_URL:-}
+      AD_SPENDING_ENABLED: "false"
+    networks: [browser-control, desktop-private]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3110/epoch?challenge='+require('node:crypto').randomUUID()).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    restart: unless-stopped
+  desktop:
+    profiles: [desktop]
+    image: ${SHTURMAN_DESKTOP_IMAGE:-shturman-browser-desktop:0.1.0}
+    build:
+      context: ./source
+      dockerfile: browser-worker/Dockerfile
+      target: desktop
+    init: true
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=384m
+    shm_size: 128m
+    mem_limit: 512m
+    cpus: 0.35
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp:./source/browser-worker/seccomp_profile.json
+    environment:
+      NODE_ENV: production
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      BROWSER_DESKTOP_PUBLIC_KEY: ${BROWSER_DESKTOP_PUBLIC_KEY:-}
+    networks: [desktop-private]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3112/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    restart: unless-stopped
+  db:
+    image: postgres:17-alpine@sha256:a77aa70e641402a21411b92b721c58d10f23b50ae5fdd2333efd22d166e1e5f7
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    command: ["postgres", "-c", "max_connections=30", "-c", "shared_buffers=64MB"]
+    environment:
+      POSTGRES_USER: shturman
+      POSTGRES_DB: shturman
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${SHTURMAN_DB_PORT:-55432}:5432"
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shturman -d shturman"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+networks:
+  browser-control:
+  desktop-private:
+    internal: true
+volumes:
+  database:

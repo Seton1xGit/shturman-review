@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { desktopSigningKey, desktopPublicKey, signDesktopPermission, DesktopPermissionGuard, desktopBindingKey } from './desktop-capability.mjs';
+const now = 1800000000000;
+const binding = () => ({ owner: 'owner-one', attemptId: randomUUID(), connectionId: randomUUID(), connectionVersion: randomUUID(), clientId: '123', login: 'fixture', expiresAt: now + 600000 });
+const key = desktopSigningKey(randomBytes(32).toString('base64'));
+const guard = () => new DesktopPermissionGuard(desktopPublicKey(key));
+for (const purpose of ['start','stop','status','browser','view']) test(`signed ${purpose} binds every source field`, () => {
+  const b = binding(); assert.equal(desktopBindingKey(guard().accept(signDesktopPermission(key, purpose, b, now), purpose, now)), desktopBindingKey(b));
+});
+test('permission cannot be replayed', () => { const g = guard(), token = signDesktopPermission(key,'view',binding(),now);g.accept(token,'view',now);assert.throws(()=>g.accept(token,'view',now)); });
+test('view permission cannot control the browser', () => { assert.throws(()=>guard().accept(signDesktopPermission(key,'view',binding(),now),'browser',now)); });
+test('different signing key is rejected', () => { const k=desktopSigningKey(randomBytes(32).toString('base64'));assert.throws(()=>guard().accept(signDesktopPermission(k,'start',binding(),now),'start',now)); });
+test('changed owner without a new signature is rejected', () => { const token=signDesktopPermission(key,'view',binding(),now), [data,sig]=token.split('.');const value=JSON.parse(Buffer.from(data,'base64url'));value.binding.owner='another-owner';assert.throws(()=>guard().accept(Buffer.from(JSON.stringify(value)).toString('base64url')+'.'+sig,'view',now)); });
+test('expired handshake rejected', () => { assert.throws(()=>guard().accept(signDesktopPermission(key,'view',binding(),now),'view',now+30000)); });
+test('future handshake rejected', () => { assert.throws(()=>guard().accept(signDesktopPermission(key,'view',binding(),now),'view',now-2000)); });
+test('live stream lease cannot exceed ten minutes', () => { const b=binding();b.expiresAt++;assert.throws(()=>signDesktopPermission(key,'start',b,now)); });
+test('expired attempt cannot receive a permission', () => {const b=binding();b.expiresAt=now;assert.throws(()=>signDesktopPermission(key,'start',b,now));});
+test('only cleanup is permitted briefly after lease expiry',()=>{const b=binding();b.expiresAt=now-1000;assert.deepEqual(guard().accept(signDesktopPermission(key,'stop',b,now),'stop',now),b);assert.throws(()=>signDesktopPermission(key,'view',b,now));b.expiresAt=now-60001;assert.throws(()=>signDesktopPermission(key,'stop',b,now));});
+for (const bad of [null, {}, { extra: true }, 'a'.repeat(4097), 'abc.def', 'abc.def.extra']) test(`malformed token rejected ${JSON.stringify(bad)?.slice(0,30)}`, () => assert.throws(()=>guard().accept(bad,'view',now)));
+test('key derived reproducibly and separated from the RPC key', () => {const seed=randomBytes(32).toString('base64');assert.equal(desktopPublicKey(desktopSigningKey(seed)),desktopPublicKey(desktopSigningKey(seed)));assert.notEqual(desktopPublicKey(desktopSigningKey(seed)),seed);});

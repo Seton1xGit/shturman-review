@@ -1,0 +1,13 @@
+work
+**/__pycache__
+**/*.pyc
+.env
+.env.*
+**/.env
+**/.env.*
+.git
+backups
+*.dump
+test-results
+playwright-report
+.next/cache

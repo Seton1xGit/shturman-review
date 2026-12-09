@@ -1,0 +1,12 @@
+**
+!browser-worker/
+!browser-worker/test-fixtures/
+!browser-worker/test-fixtures/desktop-native-proof.mjs
+!scripts/
+!scripts/app-gateway.mjs
+!.next/
+!.next/desktop-ui-bundle/
+!.next/desktop-ui-bundle/**
+!tests/
+!tests/desktop-ui/
+!tests/desktop-ui/client.mjs

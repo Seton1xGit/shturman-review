@@ -1,0 +1,13 @@
+{
+  "name": "shturman-browser-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "dependencies": {
+    "@playwright/mcp": "0.0.86",
+    "ws": "8.23.1"
+  }
+}

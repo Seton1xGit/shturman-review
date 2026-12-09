@@ -1,0 +1,8 @@
+**
+!browser-worker/
+!browser-worker/package.json
+!browser-worker/package-lock.json
+!browser-worker/mcp-channel.mjs
+!browser-worker/mcp-channel.test.mjs
+!browser-worker/mcp-channel-security.test.mjs
+!browser-worker/mcp-network.test.mjs
